@@ -1,5 +1,6 @@
 from qiskit import QuantumCircuit
 from qiskit.circuit import Gate
+from qiskit.circuit.library import RYGate
 
 __all__ = ["G1_ROTATION", "G2_ROTATION"]
 
@@ -70,22 +71,28 @@ class GivensRotations:
         """
         circuit = QuantumCircuit(4, name="G2")
 
-        # Create CNOT chain: q[0] -> q[1] -> q[2] -> q[3]
-        circuit.cx(0, 1)
-        circuit.cx(1, 2)
-        circuit.cx(2, 3)
+        # Create CNOT chain
+        circuit.cx(3, 2)
+        circuit.cx(3, 1)
+        circuit.cx(3, 0)
+
+        circuit.x(2)
 
         # Apply RZ rotation on q[3] with doubled angle
         # The factor of 2 accounts for the division by 2 in the Rz gate
-        circuit.rz(2 * angle, 3)
+        my_cccry_gate = RYGate(2*angle).control(3)
+        circuit = circuit.compose(my_cccry_gate, circuit.qubits)
+
+        circuit.x(2)
 
         # Reverse CNOT chain to uncompute previous CNOT
-        circuit.cx(2, 3)
-        circuit.cx(1, 2)
-        circuit.cx(0, 1)
+        circuit.cx(3, 0)
+        circuit.cx(3, 1)
+        circuit.cx(3, 2)
+
+        print(circuit.draw("text"))
 
         return circuit.to_gate()
-
 
 # Backward compatibility aliases for direct function import
 G1_ROTATION = GivensRotations.G1_ROTATION
